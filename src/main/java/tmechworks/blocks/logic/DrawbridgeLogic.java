@@ -576,6 +576,13 @@ public class DrawbridgeLogic extends InventoryLogic implements IFacingLogic, IAc
     public void closeInventory() {}
 
     @Override
+    public boolean isUseableByPlayer(EntityPlayer player) {
+        // Same distance as vanilla
+        return player.worldObj == worldObj && player.getDistanceSq(xCoord + 0.5D, yCoord + 0.5D, zCoord + 0.5D) <= 64D
+                && super.isUseableByPlayer(player);
+    }
+
+    @Override
     public boolean isItemValidForSlot(int slot, ItemStack itemstack) {
         if (itemstack == null || !(itemstack.getItem() instanceof ItemBlock) || hasExtended()) {
             return false;

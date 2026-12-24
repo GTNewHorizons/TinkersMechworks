@@ -152,8 +152,7 @@ public class AdvDrawbridgeGui extends GuiContainer {
          * bos.size(); PacketDispatcher.sendPacketToServer(packet);
          */
 
-        TMechworks.packetPipeline
-                .sendToServer(new PacketDrawbridge(logic.xCoord, logic.yCoord, logic.zCoord, direction));
+        TMechworks.packetPipeline.sendToServer(new PacketDrawbridge(direction));
     }
 
     @Override
