@@ -301,6 +301,9 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
                             // tryExtend(worldObj, xPos, yPos, zPos, direction);
                             initFakePlayer();
                             setFakePlayerRotation();
+                            ItemStack placedStack = getStackInSlot(extension - 1).copy();
+                            placedStack.stackSize = 1;
+                            setBufferSlotContents(extension - 1, placedStack);
                             Item blockToItem = getStackInBufferSlot(extension - 1) != null
                                     && getStackInBufferSlot(extension - 1).getItem() != null
                                             ? TMechworksRegistry.blockToItemMapping.get(
@@ -344,7 +347,7 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
                                         getStackInSlot(extension - 1).getItemDamage(),
                                         placeBlock);
                             }
-                            placedBlocks.record(extension, getStackInSlot(extension - 1), worldObj, xPos, yPos, zPos);
+                            placedBlocks.record(extension, placedStack, worldObj, xPos, yPos, zPos);
                             worldObj.playSoundEffect(
                                     (double) xPos + 0.5D,
                                     (double) yPos + 0.5D,
