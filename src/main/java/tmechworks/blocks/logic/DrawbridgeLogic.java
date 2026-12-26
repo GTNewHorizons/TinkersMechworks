@@ -50,6 +50,7 @@ public class DrawbridgeLogic extends InventoryLogic implements IFacingLogic, IAc
     FakePlayerLogic fakePlayer;
 
     ItemStack bufferStack = null;
+    private final PlacedBlocks placedBlocks = new PlacedBlocks();
 
     public DrawbridgeLogic() {
         super(2);
@@ -322,6 +323,7 @@ public class DrawbridgeLogic extends InventoryLogic implements IFacingLogic, IAc
                                         bufferStack.getItemDamage(),
                                         placeBlock);
                             }
+                            placedBlocks.record(extension, bufferStack, worldObj, xPos, yPos, zPos);
                             worldObj.playSoundEffect(
                                     (double) xPos + 0.5D,
                                     (double) yPos + 0.5D,
@@ -393,9 +395,9 @@ public class DrawbridgeLogic extends InventoryLogic implements IFacingLogic, IAc
 
                         Block block = worldObj.getBlock(xPos, yPos, zPos);
                         if (block != null) {
-                            int meta = worldObj.getBlockMetadata(xPos, yPos, zPos);
                             if (bufferStack != null && validBlock(block)
-                                    && validMetadata(block, meta)
+                                    && PlacedBlocks.fits(inventory[0], bufferStack)
+                                    && placedBlocks.matches(extension, bufferStack, worldObj, xPos, yPos, zPos)
                                     && validDrawbridge(xPos, yPos, zPos)
                                     && !hasInventory(xPos, yPos, zPos)) {
                                 worldObj.playSoundEffect(
@@ -473,16 +475,6 @@ public class DrawbridgeLogic extends InventoryLogic implements IFacingLogic, IAc
         return new ItemStack(block).getItem() == bufferStack.getItem();
     }
 
-    boolean validMetadata(Block block, int metadata) {
-        /**
-         * int type = TMechworksRegistry.drawbridgeState.get(block).getTypeID(); if (type == 0) { return metadata ==
-         * bufferStack.getItemDamage(); } if (type == 1) { return true; } if (type == 2) { return false; } if (type ==
-         * 3) { return true; //TODO: rotational metadata, probably not needed anymore } if (type == 4) { return true; }
-         * if (type == 5) { return metadata == bufferStack.getItemDamage(); }
-         */
-        return true;
-    }
-
     boolean hasInventory(int x, int y, int z) {
         TileEntity te = worldObj.getTileEntity(x, y, z);
         if (te != null && (te instanceof IInventory || te instanceof ISidedInventory)) return true;
@@ -506,6 +498,7 @@ public class DrawbridgeLogic extends InventoryLogic implements IFacingLogic, IAc
             bufferStack = inventory[0];
         }
 
+        placedBlocks.readFromNBT(tags);
         readCustomNBT(tags);
     }
 
@@ -523,6 +516,7 @@ public class DrawbridgeLogic extends InventoryLogic implements IFacingLogic, IAc
             tags.setTag("BufferInv", bufferInv);
         }
 
+        placedBlocks.writeToNBT(tags);
         writeCustomNBT(tags);
     }
 
@@ -541,6 +535,7 @@ public class DrawbridgeLogic extends InventoryLogic implements IFacingLogic, IAc
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
         writeToNBT(tag);
+        tag.removeTag(PlacedBlocks.TAG);
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 1, tag);
     }
 

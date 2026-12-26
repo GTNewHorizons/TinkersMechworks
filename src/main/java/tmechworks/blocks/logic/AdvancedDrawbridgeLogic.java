@@ -51,6 +51,7 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
     FakePlayerLogic fakePlayer;
 
     ItemStack[] bufferStacks = new ItemStack[getSizeInventory()];
+    private final PlacedBlocks placedBlocks = new PlacedBlocks();
 
     public InvCamo camoInventory = new InvCamo();
 
@@ -300,6 +301,9 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
                             // tryExtend(worldObj, xPos, yPos, zPos, direction);
                             initFakePlayer();
                             setFakePlayerRotation();
+                            ItemStack placedStack = getStackInSlot(extension - 1).copy();
+                            placedStack.stackSize = 1;
+                            setBufferSlotContents(extension - 1, placedStack);
                             Item blockToItem = getStackInBufferSlot(extension - 1) != null
                                     && getStackInBufferSlot(extension - 1).getItem() != null
                                             ? TMechworksRegistry.blockToItemMapping.get(
@@ -343,6 +347,7 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
                                         getStackInSlot(extension - 1).getItemDamage(),
                                         placeBlock);
                             }
+                            placedBlocks.record(extension, placedStack, worldObj, xPos, yPos, zPos);
                             worldObj.playSoundEffect(
                                     (double) xPos + 0.5D,
                                     (double) yPos + 0.5D,
@@ -415,9 +420,16 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
 
                         Block block = worldObj.getBlock(xPos, yPos, zPos);
                         if (block != null) {
-                            int meta = worldObj.getBlockMetadata(xPos, yPos, zPos);
                             if (getStackInBufferSlot(extension - 1) != null && validBlock(extension - 1, block)
-                                    && validMetadata(extension - 1, block, meta)
+                                    && PlacedBlocks
+                                            .fits(getStackInSlot(extension - 1), getStackInBufferSlot(extension - 1))
+                                    && placedBlocks.matches(
+                                            extension,
+                                            getStackInBufferSlot(extension - 1),
+                                            worldObj,
+                                            xPos,
+                                            yPos,
+                                            zPos)
                                     && validDrawbridge(xPos, yPos, zPos)) {
                                 worldObj.playSoundEffect(
                                         (double) xPos + 0.5D,
@@ -497,16 +509,6 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
         return new ItemStack(block).getItem() == getStackInBufferSlot(slot).getItem();
     }
 
-    boolean validMetadata(int slot, Block block, int metadata) {
-        /**
-         * int type = TMechworksRegistry.drawbridgeState.get(block).getTypeID(); if (type == 0) { return metadata ==
-         * getStackInBufferSlot(slot).getItemDamage(); } if (type == 1) { return true; } if (type == 2) { return false;
-         * } if (type == 3) { return true; // TODO: rotational metadata, probably not needed // anymore } if (type == 4)
-         * { return true; } if (type == 5) { return metadata == getStackInBufferSlot(slot).getItemDamage(); }
-         */
-        return true;
-    }
-
     @Override
     public void readFromNBT(NBTTagCompound tags) {
         super.readFromNBT(tags);
@@ -520,6 +522,7 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
         }
 
         readBufferFromNBT(tags);
+        placedBlocks.readFromNBT(tags);
         readCustomNBT(tags);
     }
 
@@ -537,6 +540,7 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
         }
 
         writeBufferToNBT(tags);
+        placedBlocks.writeToNBT(tags);
         writeCustomNBT(tags);
     }
 
@@ -583,6 +587,7 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
         writeToNBT(tag);
+        tag.removeTag(PlacedBlocks.TAG);
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 1, tag);
     }
 
