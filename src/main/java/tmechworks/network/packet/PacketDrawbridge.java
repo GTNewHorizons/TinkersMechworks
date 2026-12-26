@@ -3,43 +3,37 @@ package tmechworks.network.packet;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.channel.ChannelHandlerContext;
 import mantle.common.network.AbstractPacket;
 import tmechworks.blocks.logic.AdvancedDrawbridgeLogic;
 import tmechworks.blocks.logic.DrawbridgeLogic;
+import tmechworks.inventory.AdvancedDrawbridgeContainer;
+import tmechworks.inventory.DrawbridgeContainer;
 
 public class PacketDrawbridge extends AbstractPacket {
 
-    public int x, y, z;
     public byte direction;
 
     public PacketDrawbridge() {
 
     }
 
-    public PacketDrawbridge(int x, int y, int z, byte direction) {
-        this.x = x;
-        this.y = y;
-        this.z = z;
+    public PacketDrawbridge(byte direction) {
         this.direction = direction;
     }
 
     @Override
     public void encodeInto(ChannelHandlerContext ctx, ByteBuf buffer) {
-        buffer.writeInt(x);
-        buffer.writeInt(y);
-        buffer.writeInt(z);
         buffer.writeByte(direction);
     }
 
     @Override
     public void decodeInto(ChannelHandlerContext ctx, ByteBuf buffer) {
-        x = buffer.readInt();
-        y = buffer.readInt();
-        z = buffer.readInt();
-        direction = buffer.readByte();
+        // -1 is ignored by the handler
+        direction = buffer.readableBytes() == 1 ? buffer.readByte() : -1;
     }
 
     @Override
@@ -49,15 +43,28 @@ public class PacketDrawbridge extends AbstractPacket {
 
     @Override
     public void handleServerSide(EntityPlayer player) {
-        World world = player.worldObj;
-        TileEntity te = world.getTileEntity(x, y, z);
-
-        if (te instanceof DrawbridgeLogic) {
-            ((DrawbridgeLogic) te).setPlacementDirection(direction);
-            te.markDirty();
-        } else if (te instanceof AdvancedDrawbridgeLogic) {
-            ((AdvancedDrawbridgeLogic) te).setPlacementDirection(direction);
+        // Ask the same way vanilla does, other mods can keep a screen open from further away
+        if (direction < 0 || direction > 4 || !ForgeHooks.canInteractWith(player, player.openContainer)) {
+            return;
         }
+
+        if (player.openContainer instanceof DrawbridgeContainer) {
+            DrawbridgeLogic logic = ((DrawbridgeContainer) player.openContainer).logic;
+            if (isStillThere(player.worldObj, logic)) {
+                logic.setPlacementDirection(direction);
+                logic.markDirty();
+            }
+        } else if (player.openContainer instanceof AdvancedDrawbridgeContainer) {
+            AdvancedDrawbridgeLogic logic = ((AdvancedDrawbridgeContainer) player.openContainer).logic;
+            if (isStillThere(player.worldObj, logic)) {
+                logic.setPlacementDirection(direction);
+            }
+        }
+    }
+
+    private static boolean isStillThere(World world, TileEntity tile) {
+        return world.blockExists(tile.xCoord, tile.yCoord, tile.zCoord)
+                && world.getTileEntity(tile.xCoord, tile.yCoord, tile.zCoord) == tile;
     }
 
 }
