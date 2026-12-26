@@ -44,7 +44,7 @@ class PlacedBlocks {
         ItemStack drop = getOwnDrop(stack, world, x, y, z);
         int variant = variants[extension];
         if (te != null && stack.hasTagCompound()) {
-            if (drop == null) return false;
+            if (drop == null || !drop.hasTagCompound()) return false;
             if (variant == UNKNOWN && !ItemStack.areItemStackTagsEqual(drop, stack)) return false;
         }
 
