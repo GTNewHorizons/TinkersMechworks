@@ -396,6 +396,7 @@ public class DrawbridgeLogic extends InventoryLogic implements IFacingLogic, IAc
                         Block block = worldObj.getBlock(xPos, yPos, zPos);
                         if (block != null) {
                             if (bufferStack != null && validBlock(block)
+                                    && PlacedBlocks.fits(inventory[0], bufferStack)
                                     && placedBlocks.matches(extension, bufferStack, worldObj, xPos, yPos, zPos)
                                     && validDrawbridge(xPos, yPos, zPos)
                                     && !hasInventory(xPos, yPos, zPos)) {
@@ -534,6 +535,7 @@ public class DrawbridgeLogic extends InventoryLogic implements IFacingLogic, IAc
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
         writeToNBT(tag);
+        tag.removeTag(PlacedBlocks.TAG);
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 1, tag);
     }
 

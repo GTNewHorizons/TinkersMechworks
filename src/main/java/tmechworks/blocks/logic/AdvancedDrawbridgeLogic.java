@@ -421,6 +421,8 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
                         Block block = worldObj.getBlock(xPos, yPos, zPos);
                         if (block != null) {
                             if (getStackInBufferSlot(extension - 1) != null && validBlock(extension - 1, block)
+                                    && PlacedBlocks
+                                            .fits(getStackInSlot(extension - 1), getStackInBufferSlot(extension - 1))
                                     && placedBlocks.matches(
                                             extension,
                                             getStackInBufferSlot(extension - 1),
@@ -585,6 +587,7 @@ public class AdvancedDrawbridgeLogic extends InventoryLogic
     public Packet getDescriptionPacket() {
         NBTTagCompound tag = new NBTTagCompound();
         writeToNBT(tag);
+        tag.removeTag(PlacedBlocks.TAG);
         return new S35PacketUpdateTileEntity(xCoord, yCoord, zCoord, 1, tag);
     }
 
