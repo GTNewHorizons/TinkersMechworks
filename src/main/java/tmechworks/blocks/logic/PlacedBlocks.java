@@ -30,7 +30,7 @@ class PlacedBlocks {
         if (world.isAirBlock(x, y, z)) {
             variants[extension] = NOT_PLACED;
         } else if (Item.getItemFromBlock(world.getBlock(x, y, z)) == stack.getItem()) {
-            variants[extension] = getVariant(stack, world, x, y, z);
+            variants[extension] = getVariant(stack, getOwnDrop(stack, world, x, y, z), world, x, y, z);
         } else {
             // Some blocks turn into another one for a while, such as a powered redstone lamp
             variants[extension] = UNKNOWN;
@@ -41,13 +41,17 @@ class PlacedBlocks {
     /** Expects a block that belongs to the item in the stack. */
     boolean matches(int extension, ItemStack stack, World world, int x, int y, int z) {
         TileEntity te = world.getTileEntity(x, y, z);
-        if (te instanceof IInventory && stack.hasTagCompound()) return false;
-
+        ItemStack drop = getOwnDrop(stack, world, x, y, z);
         int variant = variants[extension];
+        if (te != null && stack.hasTagCompound()) {
+            if (drop == null) return false;
+            if (variant == UNKNOWN && !ItemStack.areItemStackTagsEqual(drop, stack)) return false;
+        }
+
         if (variant == NOT_PLACED) return false;
         if (variant != UNKNOWN) {
             if (te == null && metadata[extension] == world.getBlockMetadata(x, y, z)) return true;
-            return variant == getVariant(stack, world, x, y, z);
+            return variant == getVariant(stack, drop, world, x, y, z);
         }
 
         // Not recorded, or placed before variants were saved
@@ -55,21 +59,20 @@ class PlacedBlocks {
         int placedMetadata = stack.getItem().getMetadata(stack.getItemDamage());
         if (te == null && world.getBlockMetadata(x, y, z) == placedMetadata) return true;
         if (world.getBlock(x, y, z).getDamageValue(world, x, y, z) == stack.getItemDamage()) return true;
-        ItemStack drop = getOwnDrop(stack, world, x, y, z);
         return drop != null && drop.getItemDamage() == stack.getItemDamage();
     }
 
     /**
      * Unlike raw metadata, these values ignore rotation and other block states. Metadata only counts when none of them
-     * identify the item. The name covers blocks that keep their type in a tile entity.
+     * identify the item. The drop covers blocks that keep their type in a tile entity.
      */
-    private static int getVariant(ItemStack stack, World world, int x, int y, int z) {
+    private static int getVariant(ItemStack stack, ItemStack drop, World world, int x, int y, int z) {
         int picked = world.getBlock(x, y, z).getDamageValue(world, x, y, z);
-        ItemStack drop = getOwnDrop(stack, world, x, y, z);
         int dropped = drop == null ? picked : drop.getItemDamage();
         String name = (drop == null ? stack : drop).getUnlocalizedName();
+        NBTTagCompound tag = drop != null && stack.hasTagCompound() ? drop.getTagCompound() : null;
         boolean identified = picked == stack.getItemDamage() || dropped == stack.getItemDamage();
-        return Objects.hash(picked, dropped, name, identified ? 0 : world.getBlockMetadata(x, y, z));
+        return Objects.hash(picked, dropped, name, tag, identified ? 0 : world.getBlockMetadata(x, y, z));
     }
 
     /** Returns the drop with the same item as the stack, or null. */
