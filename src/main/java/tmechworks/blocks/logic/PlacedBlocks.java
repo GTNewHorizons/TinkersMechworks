@@ -27,8 +27,14 @@ class PlacedBlocks {
     }
 
     void record(int extension, ItemStack stack, World world, int x, int y, int z) {
-        boolean placed = Item.getItemFromBlock(world.getBlock(x, y, z)) == stack.getItem();
-        variants[extension] = placed ? getVariant(stack, world, x, y, z) : NOT_PLACED;
+        if (world.isAirBlock(x, y, z)) {
+            variants[extension] = NOT_PLACED;
+        } else if (Item.getItemFromBlock(world.getBlock(x, y, z)) == stack.getItem()) {
+            variants[extension] = getVariant(stack, world, x, y, z);
+        } else {
+            // Some blocks turn into another one for a while, such as a powered redstone lamp
+            variants[extension] = UNKNOWN;
+        }
         metadata[extension] = world.getBlockMetadata(x, y, z);
     }
 
@@ -44,8 +50,10 @@ class PlacedBlocks {
             return variant == getVariant(stack, world, x, y, z);
         }
 
-        // Placed before variants were saved
+        // Not recorded, or placed before variants were saved
         if (!stack.getHasSubtypes()) return true;
+        int placedMetadata = stack.getItem().getMetadata(stack.getItemDamage());
+        if (te == null && world.getBlockMetadata(x, y, z) == placedMetadata) return true;
         if (world.getBlock(x, y, z).getDamageValue(world, x, y, z) == stack.getItemDamage()) return true;
         ItemStack drop = getOwnDrop(stack, world, x, y, z);
         return drop != null && drop.getItemDamage() == stack.getItemDamage();
