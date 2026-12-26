@@ -64,6 +64,7 @@ class PlacedBlocks {
 
     private static NBTTagCompound getItemData(ItemStack stack) {
         NBTTagCompound data = new NBTTagCompound();
+        data.setString("Name", Item.itemRegistry.getNameForObject(stack.getItem()));
         data.setInteger("Damage", stack.getItemDamage());
         if (stack.hasTagCompound()) data.setTag("Tag", stack.getTagCompound().copy());
         return data;
